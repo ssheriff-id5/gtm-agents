@@ -1,0 +1,39 @@
+name: Stevey · Zoho reminders
+
+# Tue + Fri. Pings deal owners in Slack about Zoho gaps (past close date, no ACV,
+# no Ironclad ID), applies their replies to Zoho, and DMs Honza a roll-up.
+# Deterministic: no LLM call needed, so no ANTHROPIC_API_KEY. Mirror the cron in
+# config/employees.yaml so Abby knows when to expect the run.
+on:
+  schedule:
+    - cron: "0 13 * * 2,5"   # 13:00 UTC = 08:00 ET / 14:00 CET
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run (reads Zoho, sends nothing) or live"
+        type: choice
+        options: [dry-run, live]
+        default: dry-run
+
+concurrency: stevey-zoho-reminders
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REVOPS_MODE: ${{ inputs.mode || 'live' }}
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+      SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+      ZOHO_CLIENT_ID: ${{ secrets.ZOHO_CLIENT_ID }}
+      ZOHO_CLIENT_SECRET: ${{ secrets.ZOHO_CLIENT_SECRET }}
+      ZOHO_REFRESH_TOKEN: ${{ secrets.ZOHO_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Stevey runs Zoho reminders
+        run: python -m lib.cli zoho-reminders --employee stevey

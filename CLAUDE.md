@@ -78,7 +78,7 @@ A bad question: *"Can you check the pipeline data?"*
 ## Working rules
 
 - **Dry-run by default.** `lib` sends nothing unless `REVOPS_MODE=live`. Live runs happen in GitHub Actions with repo secrets. Never paste or log tokens.
-- **Least privilege.** CRM access is read-only. Only write to the outputs your task owns. Point at the **test sheet** until Satiesh approves the live one.
+- **Least privilege.** CRM access is read-only. The single exception is Stevey's `zoho-reminders` write-back: three fields, the owner's own deal, from the owner's own Slack reply, with a Zoho note naming them, switched on in `config/zoho.yaml`. Only write to the outputs your task owns. Point at the **test sheet** until Satiesh approves the live one.
 - **Stay in your lane.** Do only the tasks assigned in your agent file. New work arrives through Task Intake in Notion and gets assigned there first.
 - **Config, not code, for IDs.** Notion IDs and property names live in `config/notion.yaml`. Employee identity and schedules live in `config/employees.yaml`. People live in `config/humans.yaml`.
 - **Tests:** `python -m unittest discover -s tests` must pass before you push changes to `lib/`.

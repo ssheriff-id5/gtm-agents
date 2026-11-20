@@ -69,6 +69,8 @@ class SlackClient:
             return {"ok": True, "user": {"id": "U0DRYRUN"}}
         if method == "conversations.open":
             return {"ok": True, "channel": {"id": "D0DRYRUN"}}
+        if method == "auth.test":
+            return {"ok": True, "user_id": "UBOTDRYRUN"}
         return {"ok": True, "messages": []}
 
     def _identity(self, employee: Employee) -> dict:
@@ -82,11 +84,17 @@ class SlackClient:
     # -- public API --
 
     def post_as(self, employee: Employee, channel: str, text: str, thread_ts: str | None = None,
-                with_permalink: bool = True) -> dict:
-        """Post as ``employee``. Returns {'channel', 'ts', 'permalink'}."""
+                with_permalink: bool = True, metadata: dict | None = None) -> dict:
+        """Post as ``employee``. Returns {'channel', 'ts', 'permalink'}.
+
+        ``metadata`` ({'event_type', 'event_payload'}) is stored on the message so a
+        later run can find it again (e.g. which deal each reminder number refers to).
+        """
         payload = {"channel": channel, "text": text, "unfurl_links": False, **self._identity(employee)}
         if thread_ts:
             payload["thread_ts"] = thread_ts
+        if metadata:
+            payload["metadata"] = metadata
         data = self._call("chat.postMessage", payload)
         return {"channel": data["channel"], "ts": data["ts"],
                 "permalink": self.permalink(data["channel"], data["ts"]) if with_permalink else None}
@@ -108,9 +116,35 @@ class SlackClient:
 
     def dm(self, employee: Employee, human_key: str, text: str) -> dict:
         """DM a human as ``employee``. Returns {'channel', 'ts', 'permalink'}."""
-        user_id = self.user_id_for(human_key)
-        channel = self._call("conversations.open", {"users": user_id})["channel"]["id"]
-        return self.post_as(employee, channel, text)
+        return self.post_as(employee, self.open_dm(self.user_id_for(human_key)), text)
+
+    def open_dm(self, slack_user_id: str) -> str:
+        return self._call("conversations.open", {"users": slack_user_id})["channel"]["id"]
+
+    def lookup_by_email(self, email: str) -> str | None:
+        """Slack user ID for an email, or None if nobody in the workspace has it."""
+        if self.dry_run:
+            self._call("users.lookupByEmail", {"email": email}, http="GET")
+            return "U0DRYRUN-" + email.split("@")[0]
+        try:
+            return self._call("users.lookupByEmail", {"email": email}, http="GET")["user"]["id"]
+        except SlackError as exc:
+            if "users_not_found" in str(exc):
+                return None
+            raise
+
+    def bot_user_id(self) -> str:
+        if not hasattr(self, "_bot_user_id"):
+            self._bot_user_id = self._call("auth.test", {})["user_id"]
+        return self._bot_user_id
+
+    def history(self, channel: str, oldest_ts: str) -> list[dict]:
+        """Top-level messages in ``channel`` since ``oldest_ts``, with message metadata."""
+        return self._call("conversations.history", {"channel": channel, "oldest": oldest_ts, "limit": 200,
+                                                    "include_all_metadata": "true"}, http="GET").get("messages", [])
+
+    def add_reaction(self, channel: str, ts: str, name: str) -> None:
+        self._call("reactions.add", {"channel": channel, "timestamp": ts, "name": name})
 
     def read_replies(self, channel: str, ts: str) -> list[dict]:
         """Replies in the thread under ``ts`` (excludes the parent message)."""

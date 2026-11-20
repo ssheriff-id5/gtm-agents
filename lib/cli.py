@@ -8,6 +8,7 @@
     python -m lib.cli input-request --employee rick --ask satiesh --task "Pipeline Tracker" \
         --question "..." --context "..." --due 2026-10-15
     python -m lib.cli smoke-test --employee rick
+    python -m lib.cli zoho-reminders [--sample] [--today 2026-11-24]
 
 Dry-run by default; set REVOPS_MODE=live to hit real APIs. Exit code is non-zero
 if any step of the contract failed, so a CI run turns red instead of hiding it.
@@ -76,6 +77,21 @@ def cmd_smoke_test(args) -> int:
         output_link=None))
 
 
+def cmd_zoho_reminders(args) -> int:
+    """Stevey's Tue/Fri routine: Zoho gaps → owner DMs, owner replies → Zoho, roll-up to Honza."""
+    from lib.zoho_client import ZohoClient
+    from lib.zoho_reminders import run
+    try:
+        zoho = ZohoClient(sample=args.sample)
+    except config.ConfigError:
+        if config.is_dry_run():
+            raise  # a local dry-run with no creds: just tell the person what's missing
+        zoho = None  # live: let run() log a Failed row instead of failing silently
+    _, report = run(employee_key=args.employee, zoho=zoho,
+                    today=date.fromisoformat(args.today) if args.today else None)
+    return _print_report(report)
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="python -m lib.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -107,6 +123,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--context", required=True)
     p.add_argument("--due", required=True, help="YYYY-MM-DD")
     p.set_defaults(fn=cmd_input_request)
+
+    p = sub.add_parser("zoho-reminders", help="Ping deal owners about Zoho gaps; apply their replies")
+    p.add_argument("--employee", default="stevey")
+    p.add_argument("--sample", action="store_true", help="Dry-run on bundled sample deals (no Zoho creds needed)")
+    p.add_argument("--today", help="YYYY-MM-DD (default: today in team timezone)")
+    p.set_defaults(fn=cmd_zoho_reminders)
 
     p = sub.add_parser("smoke-test", help="Phase 1 dummy run")
     p.add_argument("--employee", required=True)

@@ -1,0 +1,72 @@
+# Zoho CRM — connection, field API names and the rules for the Zoho reminders routine.
+# Field API names were verified against the live Deals module on 2026-11-20.
+# If someone renames a field in Zoho, update it here (and nowhere else).
+
+connection:
+  accounts_url: https://accounts.zoho.eu      # EU data centre (org20065454766)
+  api_domain: https://www.zohoapis.eu
+  api_version: v8
+  # Link a human can click to open a deal.
+  record_url: "https://crm.zoho.eu/crm/org20065454766/tab/Potentials/{id}"
+
+deals:
+  module: Deals
+  fields:
+    name: Deal_Name
+    owner: Owner
+    stage: Stage
+    type: Type
+    close_date: Closing_Date          # Expected_Close_Date is empty on almost every open deal; Closing_Date is the one used
+    acv: ACV_USD
+    ironclad_id: Ironclad_Contract_ID
+    ironclad_link: Ironclad_Contract_Link
+  # Stages that mean the deal is no longer open (compared case-insensitively).
+  closed_stages:
+    - Closed Won
+    - Closed Lost
+    - Closed Lost to Competition
+    - Closed won - Canceled
+    - Closed won - Did Not Renew
+
+# ---- Zoho reminders (Stevey, Tue + Fri) --------------------------------------
+reminders:
+  task_name: Zoho reminders
+  summary_to: honza                   # key in config/humans.yaml; gets the roll-up DM
+  max_deals_per_dm: 20                # highest-ACV first; the rest are counted, not listed
+  reply_window_days: 14               # only replies to a reminder sent in the last N days are processed
+
+  checks:
+    past_close:
+      enabled: true                   # open deal, Closing_Date before today (or empty)
+      zombie_after_days: 90           # past this, the DM suggests updating the date or marking the deal lost
+    no_acv:
+      enabled: true                   # open deal or recently won deal with ACV_USD empty or 0
+      # Free partner agreements legitimately have no ACV. TODO(Satiesh): confirm this list.
+      exempt_types:
+        - New Partnership
+        - Partnership Expansion
+        - Partnership Expanision      # sic, as spelled in the Zoho picklist
+        - Sync Partner
+        - Activation Partner
+        - Cloud Facilitator
+      exempt_stages: []               # e.g. [Prospecting] to only require ACV once a deal is qualified
+    no_ironclad:
+      enabled: true                   # Ironclad_Contract_ID empty
+      # TODO(Satiesh): add "Legal Review" if the contract should already be in Ironclad by then.
+      required_stages:
+        - Agreement Finalized
+        - Closed Won
+  recently_won_days: 90               # Closed Won deals closed in the last N days are checked too
+
+  # Owners may reply to the reminder to update Zoho, e.g. "3 close 2026-12-15".
+  # Only these fields, only on the owner's own deals, only from the owner's own DM.
+  writeback:
+    enabled: false                    # flip to true once Satiesh has seen a dry run of parsed replies
+    add_note: true                    # leave a Zoho note on the deal naming the person, date and Slack reply
+    fields:
+      close: Closing_Date
+      acv: ACV_USD
+      ironclad: Ironclad_Contract_ID
+    ironclad_id_pattern: "^IC-\\d+$"
+    max_acv: 50000000
+    max_close_days_ahead: 730

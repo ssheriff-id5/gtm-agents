@@ -1,0 +1,17 @@
+{
+  "_comment": "Made-up deals in the shape the Zoho COQL API returns. Used by --sample dry-runs and tests.",
+  "users": [
+    {"id": "u1", "full_name": "Alex Rivera", "first_name": "Alex", "email": "alex.rivera@example.com", "status": "active"},
+    {"id": "u2", "full_name": "Sam Novak", "first_name": "Sam", "email": "sam.novak@example.com", "status": "active"},
+    {"id": "u3", "full_name": "Pat Gone", "first_name": "Pat", "email": "pat.gone@example.com", "status": "disabled"}
+  ],
+  "deals": [
+    {"id": "d1", "Deal_Name": "Northwind_Renewal_2026", "Owner": {"id": "u1", "name": "Rivera"}, "Stage": "Negotiation", "Type": "Renewal", "Closing_Date": "2026-11-01", "ACV_USD": 120000, "Ironclad_Contract_ID": null, "Ironclad_Contract_Link": null},
+    {"id": "d2", "Deal_Name": "Contoso_Enrich_POC", "Owner": {"id": "u1", "name": "Rivera"}, "Stage": "Engaged", "Type": "POC", "Closing_Date": "2026-03-15", "ACV_USD": null, "Ironclad_Contract_ID": null, "Ironclad_Contract_Link": null},
+    {"id": "d3", "Deal_Name": "Fabrikam ID5 ID", "Owner": {"id": "u1", "name": "Rivera"}, "Stage": "Closed Won", "Type": "New Partnership", "Closing_Date": "2026-10-10", "ACV_USD": null, "Ironclad_Contract_ID": null, "Ironclad_Contract_Link": "https://eu1.ironcladapp.com/c/abc/contracts/IC-412/documents"},
+    {"id": "d4", "Deal_Name": "Tailspin_Upsell_2027", "Owner": {"id": "u2", "name": "Novak"}, "Stage": "Agreement Finalized", "Type": "Cross-sell", "Closing_Date": "2026-12-20", "ACV_USD": 48000, "Ironclad_Contract_ID": null, "Ironclad_Contract_Link": null},
+    {"id": "d5", "Deal_Name": "Wingtip_Clean_Deal", "Owner": {"id": "u2", "name": "Novak"}, "Stage": "Legal Review", "Type": "New Business", "Closing_Date": "2026-12-31", "ACV_USD": 90000, "Ironclad_Contract_ID": "IC-500", "Ironclad_Contract_Link": null},
+    {"id": "d6", "Deal_Name": "Litware_Renewal_2026", "Owner": {"id": "u3", "name": "Gone"}, "Stage": "Contract Review", "Type": "Renewal", "Closing_Date": "2026-10-30", "ACV_USD": 75000, "Ironclad_Contract_ID": null, "Ironclad_Contract_Link": null},
+    {"id": "d7", "Deal_Name": "Old_Closed_Lost", "Owner": {"id": "u2", "name": "Novak"}, "Stage": "Closed Lost", "Type": "New Business", "Closing_Date": "2025-01-01", "ACV_USD": null, "Ironclad_Contract_ID": null, "Ironclad_Contract_Link": null}
+  ]
+}

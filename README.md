@@ -7,8 +7,8 @@ A small team of AI employees that do recurring RevOps work. Each one logs every 
 | Handbook (read by every agent) | [`CLAUDE.md`](CLAUDE.md) |
 | Full design / handoff | [`REVOPS_AI_TEAM_HANDOFF.md`](REVOPS_AI_TEAM_HANDOFF.md) |
 | Employees | [`.claude/agents/`](.claude/agents): Abby (manager), Rick, Stevey |
-| SOPs | [`.claude/skills/`](.claude/skills): `job-contract`, `manager-review` (draft), `pipeline-tracker` (not yet ported) |
-| Plumbing | [`lib/`](lib): Notion, Slack, Sheets clients + `lib.cli` |
+| SOPs | [`.claude/skills/`](.claude/skills): `job-contract`, `manager-review` (draft), `pipeline-tracker` (not yet ported), `zoho-reminders` (Stevey, Tue + Fri) |
+| Plumbing | [`lib/`](lib): Notion, Slack, Sheets, Zoho clients + `lib.cli` |
 | IDs and identities | [`config/`](config) |
 
 **Build status:** Phase 1 (helpers and job contract) is done in dry-run. Next comes Phase 0's credentials, then Phase 2 (port the Pipeline Tracker to Rick).
@@ -22,6 +22,7 @@ python -m lib.cli input-request --employee rick --ask satiesh --task "Pipeline T
   --question "Acme renewal shows no close date. What's the expected close month?" \
   --context "Deal: Acme renewal" --due 2026-10-15
 python -m lib.cli whoami --employee rick
+python -m lib.cli --quiet zoho-reminders --sample          # Stevey's Zoho reminders on sample deals
 python -m unittest discover -s tests
 ```
 
@@ -36,6 +37,12 @@ Everything is **dry-run by default**. Each command prints the exact Notion/Slack
 3. **Slack app** scopes: `chat:write`, `chat:write.customize`, `im:write`, `im:history`, `users:read`, `users:read.email` (+ `channels:history` for Abby). Install it to the workspace and invite the bot to the channel.
 4. **People:** fill in `config/humans.yaml` (Notion user ID + email for Satiesh and anyone else who answers questions).
 5. **Test it:** Actions → *Rick · Pipeline Tracker* → Run workflow → `mode: live`. You should get a Work Log row and a post from "Rick" in the channel. That's Phase 1's "done when".
+
+### Zoho reminders (Stevey)
+1. **Zoho self-client** (EU data centre): api-console.zoho.eu → Self Client. Generate a grant code with scopes `ZohoCRM.coql.READ,ZohoCRM.modules.deals.ALL,ZohoCRM.modules.notes.CREATE,ZohoCRM.users.READ`, then exchange it for a refresh token. Use a dedicated integration user if you can, so Zoho shows its edits as the bot's. Add `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` as repo secrets.
+2. **Slack scopes** on top of the list above: `reactions:write` (plus the existing `im:write`, `im:history`, `users:read.email`).
+3. **Dry-run against real Zoho:** Actions → *Stevey · Zoho reminders* → `mode: dry-run`. It reads Zoho and prints every DM it would send.
+4. **Go live:** the cron (Tue + Fri 13:00 UTC) runs live. Owner replies are only parsed and listed for Honza until `reminders.writeback.enabled` is set to `true` in `config/zoho.yaml`.
 
 Locally: `REVOPS_MODE=live NOTION_TOKEN=… SLACK_BOT_TOKEN=… SLACK_CHANNEL_ID=… python -m lib.cli smoke-test --employee rick`.
 
