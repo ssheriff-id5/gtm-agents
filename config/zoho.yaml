@@ -31,7 +31,7 @@ deals:
 # ---- Zoho reminders (Stevey, Tue + Fri) --------------------------------------
 reminders:
   task_name: Zoho reminders
-  summary_to: honza                   # key in config/humans.yaml; gets the roll-up DM
+  summary_to: satiesh                 # key in config/humans.yaml; gets the roll-up DM
   max_deals_per_dm: 20                # highest-ACV first; the rest are counted, not listed
   reply_window_days: 14               # only replies to a reminder sent in the last N days are processed
 
@@ -40,7 +40,7 @@ reminders:
       enabled: true                   # open deal, Closing_Date before today (or empty)
       zombie_after_days: 90           # past this, the DM suggests updating the date or marking the deal lost
     no_acv:
-      enabled: true                   # open deal or recently won deal with ACV_USD empty or 0
+      enabled: true                   # ACV_USD empty or 0
       # Free partner agreements legitimately have no ACV. TODO(Satiesh): confirm this list.
       exempt_types:
         - New Partnership
@@ -55,8 +55,10 @@ reminders:
       # TODO(Satiesh): add "Legal Review" if the contract should already be in Ironclad by then.
       required_stages:
         - Agreement Finalized
-        - Closed Won
-  recently_won_days: 90               # Closed Won deals closed in the last N days are checked too
+  # Owner DMs cover open, current deals only.
+  include_recently_won: false         # true = also check Closed Won deals from the last recently_won_days
+  recently_won_days: 90
+  stale_to_summary_only: true         # open deals >zombie_after_days past close go in the summary, not owner DMs
 
   # Owners may reply to the reminder to update Zoho, e.g. "3 close 2026-12-15".
   # Only these fields, only on the owner's own deals, only from the owner's own DM.

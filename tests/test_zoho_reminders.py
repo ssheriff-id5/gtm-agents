@@ -50,7 +50,6 @@ class GapRuleTests(unittest.TestCase):
 
     def test_ironclad_required_from_agreement_finalized(self):
         self.assertEqual(issues(Stage="Agreement Finalized"), ["no_ironclad"])
-        self.assertEqual(issues(Stage="Closed Won", Closing_Date="2026-10-01"), ["no_ironclad"])
         self.assertEqual(issues(Stage="Negotiation"), [])
 
     def test_ironclad_hint_is_shown_not_written(self):
@@ -136,8 +135,12 @@ class RunTests(unittest.TestCase):
     def test_sample_run_pings_owners_and_routes_departed_to_rollup(self):
         out, report = self.run_with(SlackClient(dry_run=True))
         self.assertTrue(report.ok, report.errors)
-        self.assertEqual(out.reminded, {"Alex R.": 3, "Sam N.": 1})
+        self.assertEqual(out.reminded, {"Alex R.": 1, "Sam N.": 1})  # open, current deals only
         self.assertEqual([g.deal.id for g in out.departed], ["d6"])
+        self.assertEqual([g.deal.id for g in out.stale], ["d2"])        # >90d past close: summary only
+        self.assertNotIn("d3", [g.deal.id for g in out.gaps])          # Closed Won isn't checked
+        summary = [e["payload"] for e in dryrun.JOURNAL if e["endpoint"] == "conversations.open"]
+        self.assertIn({"users": "U09PU0JGLAG"}, summary)              # roll-up goes to Satiesh
         posts = [e["payload"] for e in dryrun.JOURNAL if e["endpoint"] == "chat.postMessage"]
         reminders = [p for p in posts if p.get("metadata")]
         self.assertEqual(len(reminders), 2)

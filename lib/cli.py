@@ -78,7 +78,7 @@ def cmd_smoke_test(args) -> int:
 
 
 def cmd_zoho_reminders(args) -> int:
-    """Stevey's Tue/Fri routine: Zoho gaps → owner DMs, owner replies → Zoho, roll-up to Honza."""
+    """Stevey's Tue/Fri routine: Zoho gaps → owner DMs, owner replies → Zoho, roll-up to Satiesh."""
     from lib.zoho_client import ZohoClient
     from lib.zoho_reminders import run
     try:
@@ -124,7 +124,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--due", required=True, help="YYYY-MM-DD")
     p.set_defaults(fn=cmd_input_request)
 
-    p = sub.add_parser("zoho-reminders", help="Ping deal owners about Zoho gaps; apply their replies")
+    p = sub.add_parser("zoho-reminders", help="Ping deal owners about Zoho gaps; apply their replies (on hold: dry-run only)")
     p.add_argument("--employee", default="stevey")
     p.add_argument("--sample", action="store_true", help="Dry-run on bundled sample deals (no Zoho creds needed)")
     p.add_argument("--today", help="YYYY-MM-DD (default: today in team timezone)")

@@ -8,12 +8,12 @@ Runs Tue + Fri as Stevey. Each run:
    ``3 close 2026-12-15`` / ``5 acv 48000`` / ``7 ironclad IC-301`` are parsed
    deterministically and, if write-back is on, written to Zoho with a note naming
    the person. Anything that doesn't parse is never guessed at: the owner gets the
-   reply format and the reply is listed for Honza.
+   reply format and the reply is listed for Satiesh.
 2. **Finds gaps** in open deals and recently won deals: close date passed (or
    empty), no ACV, no Ironclad ID.
 3. **DMs each owner** one message listing their deals, numbered, highest ACV first.
-   Deals whose owner has left Zoho are not DM'd; they're listed for Honza.
-4. **DMs Honza a roll-up** and finishes the run (Work Log + team channel).
+   Deals whose owner has left Zoho are not DM'd; they're listed for Satiesh. Deals >90 days past close are stale: summary only.
+4. **DMs Satiesh a roll-up** (config: reminders.summary_to) and finishes the run (Work Log + team channel).
 
 Pure functions (``find_gaps``, ``owner_message``, ``parse_reply``) hold the logic
 and are unit-tested; ``run`` does the plumbing.
@@ -100,6 +100,7 @@ class Outcome:
     gaps: list[Gap] = field(default_factory=list)
     reminded: dict[str, int] = field(default_factory=dict)          # owner name → deals listed
     departed: list[Gap] = field(default_factory=list)              # owner inactive / missing in Zoho
+    stale: list[Gap] = field(default_factory=list)                 # >N days past close: summary only, no owner DM
     not_in_slack: dict[str, int] = field(default_factory=dict)     # owner name → deals
     applied: list[str] = field(default_factory=list)               # "Lisa A. · Acme · close → 2026-12-15"
     pending_writeback: list[str] = field(default_factory=list)     # parsed, but write-back is off
@@ -380,7 +381,7 @@ def process_replies(*, owner: dict, slack_id: str, channel: str, zoho: ZohoClien
 
 
 def rollup(out: Outcome, today: date, employee_name: str) -> tuple[str, str]:
-    """(main line, thread detail) for Honza's DM."""
+    """(main line, thread detail) for the roll-up DM."""
     by_issue = defaultdict(int)
     for g in out.gaps:
         for i in g.issues:
@@ -390,6 +391,11 @@ def rollup(out: Outcome, today: date, employee_name: str) -> tuple[str, str]:
     lines = ["*Gaps:* " + " · ".join(f"{k} {v}" for k, v in sorted(by_issue.items(), key=lambda kv: -kv[1]))]
     if out.reminded:
         lines.append("*Pinged:* " + ", ".join(f"{k} ({v})" for k, v in sorted(out.reminded.items(), key=lambda kv: -kv[1])))
+    if out.stale:
+        acv = sum(g.deal.acv or 0 for g in out.stale)
+        top = ", ".join(g.deal.name for g in sorted(out.stale, key=sort_key)[:5])
+        lines.append(f"*Stale, not sent to owners (close date >90d ago, still open):* {plural(len(out.stale), 'deal')} "
+                     f"({money(acv)} ACV). Largest: {top}")
     if out.departed:
         acv = sum(g.deal.acv or 0 for g in out.departed)
         top = ", ".join(g.deal.name for g in sorted(out.departed, key=sort_key)[:5])
@@ -427,7 +433,11 @@ def run(*, employee_key: str = "stevey", today: date | None = None, zoho: ZohoCl
         zoho = zoho or ZohoClient()
         fields = cfg["deals"]["fields"]
         since = (today - timedelta(days=rcfg["recently_won_days"])).isoformat()
-        records = {r["id"]: r for r in zoho.open_deals() + zoho.won_deals_since(since)}
+
+        def fetch() -> dict:
+            rows = zoho.open_deals() + (zoho.won_deals_since(since) if rcfg["include_recently_won"] else [])
+            return {r["id"]: r for r in rows}
+        records = fetch()
         deals = [Deal.from_zoho(r, fields) for r in records.values()]
         users = zoho.users()
     except Exception as exc:  # noqa: BLE001
@@ -459,7 +469,7 @@ def run(*, employee_key: str = "stevey", today: date | None = None, zoho: ZohoCl
             out.errors.append(f"Reading replies from {_short_name(owner)}: {exc}")
     if out.applied:  # re-read so this run's reminders reflect the fixes
         try:
-            records = {r["id"]: r for r in zoho.open_deals() + zoho.won_deals_since(since)}
+            records = fetch()
             deals = [Deal.from_zoho(r, fields) for r in records.values()]
         except Exception as exc:  # noqa: BLE001
             out.errors.append(f"Re-reading Zoho after updates: {exc}")
@@ -468,7 +478,9 @@ def run(*, employee_key: str = "stevey", today: date | None = None, zoho: ZohoCl
     out.gaps = find_gaps(deals, today, cfg)
     by_owner: dict[str, list[Gap]] = defaultdict(list)
     for g in out.gaps:
-        if g.deal.owner_id in owners:
+        if rcfg["stale_to_summary_only"] and "zombie" in g.issues:
+            out.stale.append(g)
+        elif g.deal.owner_id in owners:
             by_owner[g.deal.owner_id].append(g)
         else:
             out.departed.append(g)
@@ -487,7 +499,7 @@ def run(*, employee_key: str = "stevey", today: date | None = None, zoho: ZohoCl
             out.errors.append(f"Reminder DM to {name}: {exc}")
             out.not_in_slack[name] = len(gaps)
 
-    # 5. Roll-up to Honza, then the job contract.
+    # 5. Roll-up DM (reminders.summary_to), then the job contract.
     head, detail = rollup(out, today, emp.display_name)
     link = None
     try:
@@ -503,7 +515,7 @@ def run(*, employee_key: str = "stevey", today: date | None = None, zoho: ZohoCl
                 f"{len(out.applied)} fields updated from replies")
     if out.departed:
         headline += f", {plural(len(out.departed), 'deal')} {'needs' if len(out.departed) == 1 else 'need'} a new owner"
-    summary = (f"Checked {len(deals)} open and recently won Zoho deals. {len(out.gaps)} had gaps; reminded "
+    summary = (f"Checked {len(deals)} open Zoho deals. {len(out.gaps)} had gaps; reminded "
                f"{len(out.reminded)} owners and updated {len(out.applied)} Zoho fields from owner replies. "
                + (f"{missed} deals not sent (owner not in Slack); " if missed else "")
                + (f"{len(out.errors)} errors." if out.errors else "No errors."))

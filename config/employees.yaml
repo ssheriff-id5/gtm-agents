@@ -52,7 +52,7 @@ employees:
       icon_emoji: ":male-office-worker:"
       icon_url: null
     schedule:
-      description: "Zoho reminders: Tue + Fri 13:00 UTC"
-      cron: "0 13 * * 2,5"          # mirror of .github/workflows/stevey-zoho-reminders.yml
+      description: "Zoho reminders: Tue + Fri 13:00 UTC once activated (on hold until the Zoho backlog is cleared)"
+      cron: null                    # set to "0 13 * * 2,5" when the workflow's schedule is switched on
     tasks:
       - zoho-reminders

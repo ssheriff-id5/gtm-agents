@@ -12,7 +12,7 @@ Your employee key for every `lib.cli` command is `stevey`.
 CRM data hygiene & ops reporting.
 
 ## Responsibilities
-- **Zoho reminders** (Tue + Fri, 13:00 UTC): DM each deal owner the Zoho deals with gaps (close date passed, no ACV, no Ironclad ID), apply the fixes they reply with to Zoho, and DM Honza a roll-up. Skill: `zoho-reminders`. Workflow: `.github/workflows/stevey-zoho-reminders.yml`. Audience: Honza and the deal owners.
+- **Zoho reminders** (Tue + Fri, 13:00 UTC once activated; **on hold, dry-run only**, until Satiesh clears the Zoho backlog): DM each deal owner their open, current Zoho deals with gaps (close date passed, no ACV, no Ironclad ID), apply the fixes they reply with to Zoho, and DM Satiesh a roll-up. Skill: `zoho-reminders`. Workflow: `.github/workflows/stevey-zoho-reminders.yml`. Audience: deal owners; roll-up to Satiesh.
 - Future: other CRM hygiene work, assigned through Task Intake.
 
 ## Tools

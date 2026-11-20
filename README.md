@@ -7,7 +7,7 @@ A small team of AI employees that do recurring RevOps work. Each one logs every 
 | Handbook (read by every agent) | [`CLAUDE.md`](CLAUDE.md) |
 | Full design / handoff | [`REVOPS_AI_TEAM_HANDOFF.md`](REVOPS_AI_TEAM_HANDOFF.md) |
 | Employees | [`.claude/agents/`](.claude/agents): Abby (manager), Rick, Stevey |
-| SOPs | [`.claude/skills/`](.claude/skills): `job-contract`, `manager-review` (draft), `pipeline-tracker` (not yet ported), `zoho-reminders` (Stevey, Tue + Fri) |
+| SOPs | [`.claude/skills/`](.claude/skills): `job-contract`, `manager-review` (draft), `pipeline-tracker` (not yet ported), `zoho-reminders` (Stevey, on hold) |
 | Plumbing | [`lib/`](lib): Notion, Slack, Sheets, Zoho clients + `lib.cli` |
 | IDs and identities | [`config/`](config) |
 
@@ -42,7 +42,7 @@ Everything is **dry-run by default**. Each command prints the exact Notion/Slack
 1. **Zoho self-client** (EU data centre): api-console.zoho.eu → Self Client. Generate a grant code with scopes `ZohoCRM.coql.READ,ZohoCRM.modules.deals.ALL,ZohoCRM.modules.notes.CREATE,ZohoCRM.users.READ`, then exchange it for a refresh token. Use a dedicated integration user if you can, so Zoho shows its edits as the bot's. Add `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` as repo secrets.
 2. **Slack scopes** on top of the list above: `reactions:write` (plus the existing `im:write`, `im:history`, `users:read.email`).
 3. **Dry-run against real Zoho:** Actions → *Stevey · Zoho reminders* → `mode: dry-run`. It reads Zoho and prints every DM it would send.
-4. **Go live:** the cron (Tue + Fri 13:00 UTC) runs live. Owner replies are only parsed and listed for Honza until `reminders.writeback.enabled` is set to `true` in `config/zoho.yaml`.
+4. **Go live (on hold until the Zoho backlog is cleared):** uncomment the Tue + Fri 13:00 UTC schedule in the workflow, add `live` to its mode options, and set Stevey's cron in `config/employees.yaml`. Owner replies are only parsed and listed for Satiesh until `reminders.writeback.enabled` is set to `true` in `config/zoho.yaml`.
 
 Locally: `REVOPS_MODE=live NOTION_TOKEN=… SLACK_BOT_TOKEN=… SLACK_CHANNEL_ID=… python -m lib.cli smoke-test --employee rick`.
 

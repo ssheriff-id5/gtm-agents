@@ -10,10 +10,10 @@ humans:
     name: Satiesh
     email: null            # TODO
     notion_user_id: null   # TODO — Notion → Settings → People, or ask Claude to look it up
-    slack_user_id: null
+    slack_user_id: U09PU0JGLAG
 
   honza:
     name: Honza
     email: null
     notion_user_id: null   # TODO
-    slack_user_id: U0457294A49   # Jan "Honza" Stepanovsky — gets the Zoho reminders roll-up
+    slack_user_id: U0457294A49   # Jan "Honza" Stepanovsky

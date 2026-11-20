@@ -1,18 +1,21 @@
 name: Stevey · Zoho reminders
 
-# Tue + Fri. Pings deal owners in Slack about Zoho gaps (past close date, no ACV,
-# no Ironclad ID), applies their replies to Zoho, and DMs Honza a roll-up.
-# Deterministic: no LLM call needed, so no ANTHROPIC_API_KEY. Mirror the cron in
-# config/employees.yaml so Abby knows when to expect the run.
+# Pings deal owners in Slack about Zoho gaps (past close date, no ACV, no Ironclad
+# ID), applies their replies to Zoho, and DMs Satiesh a roll-up.
+# Deterministic: no LLM call needed, so no ANTHROPIC_API_KEY.
+#
+# ON HOLD (Satiesh, 2026-11-20): not active until the existing Zoho backlog is
+# cleared. Dry-run only, no schedule. To activate: add the schedule below, add
+# "live" to the mode options, and set the cron in config/employees.yaml.
+#   schedule:
+#     - cron: "0 13 * * 2,5"   # Tue + Fri 13:00 UTC = 08:00 ET / 14:00 CET
 on:
-  schedule:
-    - cron: "0 13 * * 2,5"   # 13:00 UTC = 08:00 ET / 14:00 CET
   workflow_dispatch:
     inputs:
       mode:
-        description: "dry-run (reads Zoho, sends nothing) or live"
+        description: "dry-run only while on hold (reads Zoho, sends nothing)"
         type: choice
-        options: [dry-run, live]
+        options: [dry-run]
         default: dry-run
 
 concurrency: stevey-zoho-reminders
@@ -22,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      REVOPS_MODE: ${{ inputs.mode || 'live' }}
+      REVOPS_MODE: ${{ inputs.mode || 'dry-run' }}
       NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
