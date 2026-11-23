@@ -44,6 +44,17 @@ class ZohoTests(unittest.TestCase):
         self.assertEqual(ZohoClient(dry_run=True).web_form_leads(
             now=datetime(2099, 3, 1, tzinfo=timezone.utc)), [])  # outside lookback
 
+    def test_form_leads_caught_whatever_lead_source_spam_bots_pick(self):
+        from lib.zoho_client import filter_web_form
+        now = datetime(2099, 1, 2, tzinfo=timezone.utc)
+        base = {"Created_Time": "2099-01-01T10:00:00-04:00"}
+        leads = [
+            {**base, "id": "1", "Lead_Source": "Advertisement", "Created_By": {"id": "162380000039478002"}},
+            {**base, "id": "2", "Lead_Source": "WebSite Visit", "Created_By": {"id": "999"}},
+            {**base, "id": "3", "Lead_Source": "Web Form - Contact Us", "Created_By": {"id": "999"}},
+        ]
+        self.assertEqual([lead["id"] for lead in filter_web_form(leads, now=now)], ["1", "3"])
+
     def test_live_without_creds_is_a_hard_error(self):
         from lib import config
         with mock.patch.dict(os.environ, {"REVOPS_MODE": "live", "ZOHO_CLIENT_ID": ""}):

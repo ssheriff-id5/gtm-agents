@@ -23,8 +23,8 @@ Each run picks up from **the last lead already posted** in #webform. Every post 
    python -m lib.cli leads-since --posted-text out/leads/webform.txt
    ```
    This prints `{"pull_since": "<ISO time>", "last_lead_posted": ...}`.
-3. **Pull leads from Zoho back to `pull_since`.** Zoho CRM `getRecords`: module `Leads`, `fields` = `First_Name,Last_Name,Email,Company,Company_Types,City,Primary_Country,Lead_Source,Description,Designation,Website,Created_Time,Owner`, `sort_by` = `Created_Time`, `sort_order` = `desc`, `per_page` = 100.
-   - Use `getRecords`, **not** a COQL query: COQL leaves out leads still waiting for approval, which are exactly the ones we want.
+3. **Pull leads from Zoho back to `pull_since`.** Zoho CRM `getRecords`: module `Leads`, `fields` = `First_Name,Last_Name,Email,Company,Company_Types,City,Primary_Country,Lead_Source,Description,Designation,Website,Created_Time,Created_By,Owner`, `sort_by` = `Created_Time`, `sort_order` = `desc`, `per_page` = 100.
+   - Include `Created_By`: Contact Us leads are recognised by the form's Zoho user as well as by Lead Source, because spam bots set random Lead Sources. Use `getRecords`, **not** a COQL query: COQL leaves out leads still waiting for approval, which are exactly the ones we want.
    - Save each page **exactly as returned** to `out/leads/zoho-1.json`, `zoho-2.json`, and so on. Don't edit or retype values; the lead's message is posted from these files. If the harness saved a large result to a file, copy that file.
    - Fetch the next page (`page_token` from `info.next_page_token`) only while the last record's `Created_Time` is still after `pull_since` **and** `info.more_records` is true.
 4. Run:

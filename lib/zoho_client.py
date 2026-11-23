@@ -21,7 +21,7 @@ from lib import config, dryrun
 
 LEAD_FIELDS = ("First_Name", "Last_Name", "Email", "Company", "Company_Types", "City",
                "Primary_Country", "Lead_Source", "Description", "Designation", "Website",
-               "Created_Time", "Owner")
+               "Created_Time", "Created_By", "Owner")
 FIXTURE = config.REPO_ROOT / "tests" / "fixtures" / "web_leads.json"
 
 
@@ -83,7 +83,7 @@ class ZohoClient:
 
 def filter_web_form(leads: list[dict], now: datetime | None = None,
                     since: datetime | None = None) -> list[dict]:
-    """Leads from the configured web-form sources created at/after ``since``
+    """Web-form leads (configured Lead_Source, or created by the web-form user) created at/after ``since``
     (default: the lookback window). Never earlier than the go-live cutoff."""
     cfg = lead_triage_config()["zoho"]
     now = now or datetime.now(timezone.utc)
@@ -91,8 +91,10 @@ def filter_web_form(leads: list[dict], now: datetime | None = None,
     if cfg.get("not_before"):
         since = max(since, datetime.fromisoformat(cfg["not_before"]))
     sources = set(cfg["lead_sources"])
+    form_users = {str(u) for u in cfg.get("web_form_user_ids") or ()}
     return [lead for lead in leads
-            if lead.get("Lead_Source") in sources
+            if (lead.get("Lead_Source") in sources
+                or str((lead.get("Created_By") or {}).get("id")) in form_users)
             and datetime.fromisoformat(lead["Created_Time"]) >= since]
 
 

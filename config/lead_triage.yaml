@@ -11,6 +11,11 @@ zoho:
   org_domain: org20065454766                    # from Zoho → getOrganization.domain_name
   lead_sources:                                 # Lead_Source values that count as web-form leads
     - "Web Form - Contact Us"
+  # The Contact Us web-to-lead form creates every lead as this Zoho user, whatever
+  # Lead Source the visitor picks (spam bots pick "Advertisement", "Twitter", ...).
+  # A lead counts if its Lead_Source is listed above OR it was created by one of these.
+  web_form_user_ids:
+    - "162380000039478002"                      # Oliver Zimpasser (web-to-lead form owner)
   lookback_days: 7                              # only leads created in this window are considered
   not_before: "2026-10-28T00:00:00+00:00"       # go-live cutoff: older leads (incl. form tests) are never posted
 
