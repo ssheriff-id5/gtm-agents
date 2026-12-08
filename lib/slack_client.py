@@ -6,6 +6,7 @@ post carry the employee's own ``username`` and avatar, so messages read as
 """
 from __future__ import annotations
 
+import re
 import time
 
 import requests
@@ -30,6 +31,14 @@ def status_line(result: str, headline: str, link: str | None = None, link_label:
     if link:
         line += f" <{link}|{link_label}>"
     return line
+
+
+_ENTITY = re.compile(r"&(?!(amp|lt|gt);)")
+
+
+def escape_text(text: str) -> str:
+    """Escape bare '&' for Slack mrkdwn. '<url|label>' links are left alone, so write links that way."""
+    return _ENTITY.sub("&amp;", text)
 
 
 class SlackError(RuntimeError):
@@ -85,6 +94,16 @@ class SlackClient:
                 with_permalink: bool = True) -> dict:
         """Post as ``employee``. Returns {'channel', 'ts', 'permalink'}."""
         payload = {"channel": channel, "text": text, "unfurl_links": False, **self._identity(employee)}
+        if thread_ts:
+            payload["thread_ts"] = thread_ts
+        data = self._call("chat.postMessage", payload)
+        return {"channel": data["channel"], "ts": data["ts"],
+                "permalink": self.permalink(data["channel"], data["ts"]) if with_permalink else None}
+
+    def post_as_bot(self, channel: str, text: str, thread_ts: str | None = None,
+                    with_permalink: bool = True) -> dict:
+        """Post under the Slack app's own name and avatar (e.g. revenue_bot), with no persona override."""
+        payload = {"channel": channel, "text": escape_text(text), "unfurl_links": False}
         if thread_ts:
             payload["thread_ts"] = thread_ts
         data = self._call("chat.postMessage", payload)

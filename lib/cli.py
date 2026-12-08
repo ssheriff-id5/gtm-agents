@@ -8,6 +8,7 @@
     python -m lib.cli input-request --employee rick --ask satiesh --task "Pipeline Tracker" \
         --question "..." --context "..." --due 2026-10-15
     python -m lib.cli smoke-test --employee rick
+    python -m lib.cli post-message --as revenue_bot --file message.txt [--channel C0...]
 
 Dry-run by default; set REVOPS_MODE=live to hit real APIs. Exit code is non-zero
 if any step of the contract failed, so a CI run turns red instead of hiding it.
@@ -76,6 +77,34 @@ def cmd_smoke_test(args) -> int:
         output_link=None))
 
 
+def cmd_post_message(args) -> int:
+    """Post a reviewed message to a channel, as a bot (its own name) or as an employee."""
+    from lib.slack_client import SlackClient
+
+    with open(args.file, encoding="utf-8") as fh:
+        text = fh.read().strip()
+    if not text:
+        print("ERROR: message file is empty", file=sys.stderr)
+        return 1
+    if len(text) > 5000:
+        print(f"ERROR: message is {len(text)} characters; Slack's limit is 5000", file=sys.stderr)
+        return 1
+    slack = SlackClient()
+    if args.as_.lower() in config.bot_keys():
+        bot = config.get_bot(args.as_)
+        channel = args.channel or bot.get("channel")
+        if not channel:
+            raise config.ConfigError(f"No channel given and bot '{args.as_}' has no default channel")
+        out = slack.post_as_bot(channel, text, thread_ts=args.thread_ts)
+    else:
+        emp = config.get_employee(args.as_)
+        out = slack.post_as(emp, args.channel or config.slack_channel(), text, thread_ts=args.thread_ts)
+    if config.is_dry_run():
+        print("\n== Preview (what humans would see) ==\n" + dryrun.render_preview())
+    print(json.dumps(out, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="python -m lib.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -107,6 +136,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--context", required=True)
     p.add_argument("--due", required=True, help="YYYY-MM-DD")
     p.set_defaults(fn=cmd_input_request)
+
+    p = sub.add_parser("post-message", help="Post a reviewed message file to Slack")
+    p.add_argument("--as", dest="as_", required=True, help="Bot key (e.g. revenue_bot) or employee key")
+    p.add_argument("--file", required=True, help="Slack mrkdwn text, links as <url|label>")
+    p.add_argument("--channel", help="Channel ID (default: the bot's channel, or the team channel)")
+    p.add_argument("--thread-ts", help="Reply in this thread")
+    p.set_defaults(fn=cmd_post_message)
 
     p = sub.add_parser("smoke-test", help="Phase 1 dummy run")
     p.add_argument("--employee", required=True)

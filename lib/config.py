@@ -95,6 +95,19 @@ def all_employees() -> list[Employee]:
     return [get_employee(k) for k in _load("employees.yaml")["employees"]]
 
 
+def bot_keys() -> set[str]:
+    return set(_load("employees.yaml").get("bots") or {})
+
+
+def get_bot(key: str) -> dict:
+    """A Slack bot identity that posts under its own name (config/employees.yaml → bots)."""
+    bots = _load("employees.yaml").get("bots") or {}
+    raw = bots.get(key.lower())
+    if raw is None:
+        raise ConfigError(f"Unknown bot '{key}'. Known: {', '.join(sorted(bots)) or 'none'}")
+    return {"key": key.lower(), **raw}
+
+
 def team_tz() -> ZoneInfo:
     return ZoneInfo(team_config().get("timezone") or "UTC")
 

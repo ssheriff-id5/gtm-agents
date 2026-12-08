@@ -10,6 +10,15 @@ team:
   slack_channel: "#revops-ai-team"  # TODO(open decision #2): replace with the channel ID (C0123...) once created
   human_owner: satiesh              # key into config/humans.yaml — default escalation point
 
+# Slack bots that post under their own name (no persona override). Same bot token
+# as the employees (SLACK_BOT_TOKEN); `python -m lib.cli post-message --as <key>`.
+bots:
+  revenue_bot:
+    display_name: revenue_bot
+    channel: C0CCXQBJHFW            # #just-the-revenue-team
+    used_for:
+      - pipeline-review-actions     # weekly Sales + Client Growth action posts
+
 employees:
   abby:
     display_name: Abby
@@ -36,10 +45,11 @@ employees:
       icon_emoji: ":male-technologist:"
       icon_url: null
     schedule:
-      description: "Pipeline Tracker: per current rollout (test sheet → daily → live)"
+      description: "Pipeline Tracker: per current rollout (test sheet → daily → live). Pipeline Review Actions: Mondays after the Sales and Client Growth calls (on demand until scheduled)"
       cron: null                    # Phase 2 — set when the Pipeline Tracker is ported
     tasks:
       - pipeline-tracker
+      - pipeline-review-actions
 
   stevey:
     display_name: Stevey
