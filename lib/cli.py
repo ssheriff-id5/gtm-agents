@@ -13,6 +13,8 @@
     python -m lib.cli leads-pending --zoho-json out/leads/zoho-1.json [...] --posted-text out/leads/webform.txt
     python -m lib.cli lead-post --assessment out/leads/<lead_id>.json
     python -m lib.cli lead-render --assessment out/leads/<lead_id>.json --zoho-json out/leads/zoho.json
+    python -m lib.cli emails-pending --gmail-json out/emails/thread-*.json --posted-text out/leads/webform.txt
+    python -m lib.cli email-render --assessment out/emails/<thread_id>.json --gmail-json out/emails/thread-*.json
     python -m lib.cli leads-verify --ids-file out/leads/pending.txt
     python -m lib.cli lead-triage-failed --detail "..." [--run-url URL]
 
@@ -27,7 +29,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from lib import config, dryrun, lead_triage
+from lib import config, dryrun, email_triage, lead_triage
 from lib.job_contract import RunReport, finish_run, raise_input_request
 from lib.notion_client import NotionClient, WORK_LOG_RESULTS
 
@@ -141,6 +143,34 @@ def cmd_lead_render(args) -> int:
     return 0
 
 
+def cmd_emails_pending(args) -> int:
+    """contact@id5.io threads not yet in #webform, minus opt-outs, auto-replies and ID5's own mail."""
+    pending, ignored = email_triage.pending_emails(args.gmail_json, args.posted_text)
+    print(json.dumps(pending, indent=2, ensure_ascii=False))
+    if args.json_file:
+        Path(args.json_file).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.json_file).write_text(json.dumps(pending, indent=2, ensure_ascii=False), encoding="utf-8")
+    if args.ids_file:
+        Path(args.ids_file).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.ids_file).write_text("".join(f"{b['lead_id']}\n" for b in pending), encoding="utf-8")
+    for i in ignored:
+        print(f"ignored: {i['reason']} · {i['from']} · {i['subject']}", file=sys.stderr)
+    print(f"{len(pending)} email(s) to review, {len(ignored)} ignored", file=sys.stderr)
+    return 0
+
+
+def cmd_email_render(args) -> int:
+    """Format a relevant email's #webform post."""
+    try:
+        assessment = email_triage.load_email_assessment(args.assessment)
+        brief = email_triage.find_email(assessment["lead_id"], args.gmail_json)
+        print(json.dumps(email_triage.render(brief, assessment, args.style), indent=2, ensure_ascii=False))
+    except lead_triage.AssessmentError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_leads_verify(args) -> int:
     """Fail if any lead from the pending list didn't make it to #webform (no silent skips)."""
     wanted = [line.strip() for line in Path(args.ids_file).read_text().splitlines() if line.strip()]
@@ -218,6 +248,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--zoho-json", nargs="+", required=True, help="The same Zoho Leads file(s) used for leads-pending")
     p.add_argument("--style", choices=("markdown", "mrkdwn"), default="markdown")
     p.set_defaults(fn=cmd_lead_render, banner=False)  # sends nothing, in any mode
+
+    p = sub.add_parser("emails-pending", help="contact@id5.io threads to review (from saved Gmail threads)")
+    p.add_argument("--gmail-json", nargs="+", required=True, help="Gmail get_thread results saved to files")
+    p.add_argument("--posted-text", required=True, help="Recent #webform history saved to a file")
+    p.add_argument("--json-file")
+    p.add_argument("--ids-file")
+    p.set_defaults(fn=cmd_emails_pending, banner=False)
+
+    p = sub.add_parser("email-render", help="Validate an email assessment and print the #webform post text")
+    p.add_argument("--assessment", required=True)
+    p.add_argument("--gmail-json", nargs="+", required=True)
+    p.add_argument("--style", choices=("markdown", "mrkdwn"), default="mrkdwn")
+    p.set_defaults(fn=cmd_email_render, banner=False)
 
     p = sub.add_parser("leads-verify", help="Fail if any of the given leads isn't in #webform")
     p.add_argument("--ids-file", required=True)

@@ -19,6 +19,25 @@ zoho:
   lookback_days: 7                              # only leads created in this window are considered
   not_before: "2026-10-28T00:00:00+00:00"       # go-live cutoff: older leads (incl. form tests) are never posted
 
+# Second source: emails to contact@id5.io (a Google Group Satiesh receives; Gmail
+# files them under the label below). Read with the Gmail connector.
+email:
+  gmail_query: "(label:ID5_ContactUs OR to:contact@id5.io OR cc:contact@id5.io)"
+  not_before: "2026-12-10T00:00:00+00:00"       # go-live cutoff for the email source
+  internal_domains: [id5.io]                    # replies from ID5 on a thread are never prospects
+  optout_sender_domains:                        # privacy-request services: always opt-out / deletion
+    - onerepoptout.com
+    - onerep.com
+    - incogni.com
+    - joindeleteme.com
+    - optery.com
+    - kanary.com
+    - privacybee.com
+    - saymine.com
+    - mineos.ai
+    - permissionslipcr.com
+    - removaly.com
+
 slack:
   channel: C0CCE3370AD                          # #webform
   channel_name: "#webform"

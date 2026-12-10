@@ -1,0 +1,33 @@
+[
+  {"id": "aaa0000000000001", "viewUrl": "https://mail.google.com/x/aaa1", "messages": [
+    {"id": "aaa0000000000001", "date": "2099-01-01T10:00:00Z", "sender": "agent.xyz@onerepoptout.com",
+     "addressDisplayNames": [{"displayName": "Onerep Privacy Team", "emailAddress": "agent.xyz@onerepoptout.com"}],
+     "toRecipients": ["contact@id5.io"], "subject": "Opt-out and deletion request for Jane Example – Ref. 123",
+     "plaintextBody": "PRIVACY REQUEST FROM AN AUTHORIZED AGENT\nPlease delete the personal information you hold.",
+     "viewUrl": "https://mail.google.com/x/aaa1"}]},
+  {"id": "bbb0000000000002", "viewUrl": "https://mail.google.com/x/bbb2", "messages": [
+    {"id": "bbb0000000000002", "date": "2099-01-01T11:00:00Z", "sender": "maria@example-news.test",
+     "addressDisplayNames": [{"displayName": "Maria Rossi", "emailAddress": "maria@example-news.test"}],
+     "toRecipients": ["contact@id5.io"], "subject": "Partnership: ID5 on our 40 news sites",
+     "plaintextBody": "Hi, I run programmatic at Example News (40 sites). We'd like to add the ID5 ID to Prebid. Who can we talk to?\r\n\r\nMaria\n\n-- \nYou received this message because you are subscribed to the Google Groups \"contact\" group.\nTo unsubscribe from this group and stop receiving emails from it, send an email to contact+unsubscribe@id5.io.",
+     "viewUrl": "https://mail.google.com/x/bbb2"},
+    {"id": "bbb0000000000003", "date": "2099-01-01T12:00:00Z", "sender": "someone@id5.io",
+     "addressDisplayNames": [{"displayName": "ID5 Person", "emailAddress": "someone@id5.io"}],
+     "toRecipients": ["maria@example-news.test"], "subject": "Re: Partnership: ID5 on our 40 news sites",
+     "plaintextBody": "Thanks Maria, looping in the team.", "viewUrl": "https://mail.google.com/x/bbb3"}]},
+  {"id": "ccc0000000000004", "viewUrl": "https://mail.google.com/x/ccc4", "messages": [
+    {"id": "ccc0000000000004", "date": "2099-01-01T13:00:00Z", "sender": "bob@example.test",
+     "addressDisplayNames": [{"displayName": "Bob", "emailAddress": "bob@example.test"}],
+     "toRecipients": ["contact@id5.io"], "subject": "Automatic reply: Your message",
+     "plaintextBody": "I am out of the office.", "viewUrl": "https://mail.google.com/x/ccc4"}]},
+  {"id": "ddd0000000000005", "viewUrl": "https://mail.google.com/x/ddd5", "messages": [
+    {"id": "ddd0000000000005", "date": "2099-01-01T14:00:00Z", "sender": "joe@gmail.test",
+     "addressDisplayNames": [{"displayName": "Joe", "emailAddress": "joe@gmail.test"}],
+     "toRecipients": ["contact@id5.io"], "subject": "Please remove my data",
+     "plaintextBody": "Delete everything you have on me.", "viewUrl": "https://mail.google.com/x/ddd5"}]},
+  {"id": "eee0000000000006", "viewUrl": "https://mail.google.com/x/eee6", "messages": [
+    {"id": "eee0000000000006", "date": "2099-01-01T15:00:00Z", "sender": "cmo@brand.test",
+     "addressDisplayNames": [{"displayName": "Chris", "emailAddress": "cmo@brand.test"}],
+     "toRecipients": ["contact@id5.io"], "subject": "Speaking slot at our summit?",
+     "plaintextBody": "Would ID5 like to sponsor our event?", "viewUrl": "https://mail.google.com/x/eee6"}]}
+]
