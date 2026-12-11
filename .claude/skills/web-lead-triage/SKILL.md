@@ -138,6 +138,14 @@ Never end a run silently with leads unposted.
 
 *(CI)*: the workflow runs `leads-verify` and posts the failure notice itself.
 
+## 7b. Content downloads: one digest, no research
+Leads whose Lead Source is **"Web Form - Resource Requested"** came from gated-content downloads (guides and reports on id5.io). They're **marketing leads, no action needed**. Don't spam-check, research or score them, and don't post them one by one. After the web leads (same `zoho-*.json` and `webform.txt`), run:
+```bash
+python -m lib.cli downloads-render --zoho-json out/leads/zoho-*.json --posted-text out/leads/webform.txt \
+  --out out/leads/downloads.render.json
+```
+If it reports new downloads, post `out/leads/downloads.render.json` like any other rendered post: one main message listing them all, plus a one-line thread note. If it reports 0, the file isn't written; post nothing. Internal test entries (@id5.io emails) are left out automatically.
+
 ## 8. Second source: emails to contact@id5.io
 People also email **contact@id5.io** directly. It's a Google Group that Satiesh receives, and his Gmail files it under the label `ID5_ContactUs`. Do this after the web leads, in the same run, using the **Gmail** connector. Most of this mail is **opt-out and deletion requests**. Those, auto-replies, bounces and ID5's own replies are dropped by `emails-pending` before you see anything. **Never post them.**
 

@@ -328,3 +328,56 @@ def find_lead(lead_id: str, zoho: ZohoClient | None = None, leads_file: str | Pa
         if lead["id"] == lead_id:
             return lead
     raise config.ConfigError(f"Lead {lead_id} is not a recent web-form lead in Zoho")
+
+
+# -- content downloads ----------------------------------------------------------
+#
+# Leads from gated-content downloads ("Web Form - Resource Requested") are marketing
+# leads with no action needed. They carry no message to judge, so code alone builds
+# one digest per run. Each line keeps the same "Received: … ET" and "Zoho lead ID"
+# markers as lead posts, so dedupe and the pull window work unchanged. Everything
+# that dedupe needs is in the main message: the channel history read only sees
+# top-level messages, not thread replies.
+
+def _content_title(url: str | None) -> str | None:
+    """'https://id5.io/resources/ios-27-a-guide-for-publishers' → 'Ios 27 a guide for publishers'."""
+    m = re.search(r"/resources/([^/?#]+)", url or "")
+    return m.group(1).replace("-", " ").strip().capitalize() if m else None
+
+
+def pending_downloads_from_files(leads_files, posted_text_file: str | Path,
+                                 now: datetime | None = None) -> list[dict]:
+    from lib.zoho_client import filter_content_downloads
+    posted = Path(posted_text_file).read_text(encoding="utf-8")
+    done = posted_lead_ids_in_text(posted)
+    leads = filter_content_downloads(load_leads_files(leads_files), now=now, since=pull_since(posted, now))
+    leads = [lead for lead in leads if lead["id"] not in done
+             and not (lead.get("Email") or "").lower().endswith("@id5.io")]   # internal tests
+    return sorted(leads, key=lambda lead: lead["Created_Time"])
+
+
+def render_downloads(leads: list[dict], style: str = "mrkdwn") -> dict | None:
+    """One #webform post listing new content downloads, or None if there are none."""
+    if not leads:
+        return None
+    st = STYLES[style]
+    head = (f"📥 {st.bold('Content downloads · Marketing leads · no action needed')} — "
+            f"{len(leads)} new")
+    lines = [head, ""]
+    for lead in leads:
+        name = " ".join(p for p in (lead.get("First_Name"), lead.get("Last_Name")) if p) or "(no name)"
+        bits = [st.bold(st.esc(lead.get("Company") or "(no company)")) + " — " + st.esc(name),
+                st.esc(lead.get("Email") or "no email")]
+        if lead.get("Primary_Country"):
+            bits.append(st.esc(lead["Primary_Country"]))
+        title = _content_title(lead.get("First_Visited_URL"))
+        if title:
+            bits.append(f"content: {st.esc(title)}")
+        bits.append(f"Received: {received_label(lead['Created_Time'])}")
+        bits.append(f"{st.link(approval_url(lead['id']), 'Zoho')} · Zoho lead ID: {lead['id']}")
+        lines.append("• " + " · ".join(bits))
+    thread = ("These leads downloaded gated content from id5.io (\"Web Form - Resource Requested\"). "
+              "They're marketing leads for nurture: no sales follow-up is needed unless someone here "
+              "recognises an account worth a personal touch.")
+    return {"channel": _slack_cfg()["channel"], "lead_id": "content-downloads",
+            "main": "\n".join(lines), "thread": thread}

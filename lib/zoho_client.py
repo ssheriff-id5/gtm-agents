@@ -21,7 +21,7 @@ from lib import config, dryrun
 
 LEAD_FIELDS = ("First_Name", "Last_Name", "Email", "Company", "Company_Types", "City",
                "Primary_Country", "Lead_Source", "Description", "Designation", "Website",
-               "Created_Time", "Created_By", "Owner")
+               "Created_Time", "Created_By", "Owner", "First_Visited_URL")
 FIXTURE = config.REPO_ROOT / "tests" / "fixtures" / "web_leads.json"
 
 
@@ -115,3 +115,17 @@ def load_leads_files(paths) -> list[dict]:
         for lead in load_leads_file(path):
             seen.setdefault(lead["id"], lead)
     return list(seen.values())
+
+
+def filter_content_downloads(leads: list[dict], now: datetime | None = None,
+                             since: datetime | None = None) -> list[dict]:
+    """Gated-content download leads (configured sources) created at/after ``since``."""
+    cfg = lead_triage_config()["zoho"]
+    now = now or datetime.now(timezone.utc)
+    since = since or now - timedelta(days=cfg.get("lookback_days", 7))
+    if cfg.get("not_before"):
+        since = max(since, datetime.fromisoformat(cfg["not_before"]))
+    sources = set(cfg.get("content_download_sources") or ())
+    return [lead for lead in leads
+            if lead.get("Lead_Source") in sources
+            and datetime.fromisoformat(lead["Created_Time"]) >= since]

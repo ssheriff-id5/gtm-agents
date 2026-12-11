@@ -16,6 +16,10 @@ zoho:
   # A lead counts if its Lead_Source is listed above OR it was created by one of these.
   web_form_user_ids:
     - "162380000039478002"                      # Oliver Zimpasser (web-to-lead form owner)
+  # Gated-content downloads: marketing leads, no action needed. Posted as one digest
+  # per run (no research or scoring), never as individual leads.
+  content_download_sources:
+    - "Web Form - Resource Requested"
   lookback_days: 7                              # only leads created in this window are considered
   not_before: "2026-10-28T00:00:00+00:00"       # go-live cutoff: older leads (incl. form tests) are never posted
 

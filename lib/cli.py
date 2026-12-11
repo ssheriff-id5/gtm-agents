@@ -13,6 +13,7 @@
     python -m lib.cli leads-pending --zoho-json out/leads/zoho-1.json [...] --posted-text out/leads/webform.txt
     python -m lib.cli lead-post --assessment out/leads/<lead_id>.json
     python -m lib.cli lead-render --assessment out/leads/<lead_id>.json --zoho-json out/leads/zoho.json
+    python -m lib.cli downloads-render --zoho-json out/leads/zoho-*.json --posted-text out/leads/webform.txt --out out/leads/downloads.render.json
     python -m lib.cli emails-pending --gmail-json out/emails/thread-*.json --posted-text out/leads/webform.txt
     python -m lib.cli email-render --assessment out/emails/<thread_id>.json --gmail-json out/emails/thread-*.json
     python -m lib.cli leads-verify --ids-file out/leads/pending.txt
@@ -143,6 +144,20 @@ def cmd_lead_render(args) -> int:
     return 0
 
 
+def cmd_downloads_render(args) -> int:
+    """New content-download leads as one #webform digest (written to --out only if there are any)."""
+    leads = lead_triage.pending_downloads_from_files(args.zoho_json, args.posted_text)
+    rendered = lead_triage.render_downloads(leads, args.style)
+    if rendered and args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(json.dumps(rendered, indent=2, ensure_ascii=False), encoding="utf-8")
+    elif args.out and Path(args.out).exists():
+        Path(args.out).unlink()
+    print(json.dumps(rendered, indent=2, ensure_ascii=False) if rendered else "null")
+    print(f"{len(leads)} new content download(s)", file=sys.stderr)
+    return 0
+
+
 def cmd_emails_pending(args) -> int:
     """contact@id5.io threads not yet in #webform, minus opt-outs, auto-replies and ID5's own mail."""
     pending, ignored = email_triage.pending_emails(args.gmail_json, args.posted_text)
@@ -248,6 +263,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--zoho-json", nargs="+", required=True, help="The same Zoho Leads file(s) used for leads-pending")
     p.add_argument("--style", choices=("markdown", "mrkdwn"), default="markdown")
     p.set_defaults(fn=cmd_lead_render, banner=False)  # sends nothing, in any mode
+
+    p = sub.add_parser("downloads-render", help="New content-download leads as one #webform digest")
+    p.add_argument("--zoho-json", nargs="+", required=True)
+    p.add_argument("--posted-text", required=True)
+    p.add_argument("--style", choices=("markdown", "mrkdwn"), default="mrkdwn")
+    p.add_argument("--out", help="Write the rendered post here (only when there are new downloads)")
+    p.set_defaults(fn=cmd_downloads_render, banner=False)
 
     p = sub.add_parser("emails-pending", help="contact@id5.io threads to review (from saved Gmail threads)")
     p.add_argument("--gmail-json", nargs="+", required=True, help="Gmail get_thread results saved to files")

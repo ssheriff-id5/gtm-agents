@@ -201,3 +201,39 @@ class ConnectorModeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ContentDownloadTests(unittest.TestCase):
+    def setUp(self):
+        import json
+        import tempfile
+        self.dir = tempfile.mkdtemp()
+        base = {"Lead_Source": "Web Form - Resource Requested", "Created_By": {"id": "1"}, "Description": "true"}
+        leads = [
+            {**base, "id": "800000000000001", "First_Name": "Ann", "Last_Name": "Lee", "Email": "ann@pub.test",
+             "Company": "Pub", "Primary_Country": "US", "Created_Time": "2099-01-01T10:00:00-05:00",
+             "First_Visited_URL": "https://id5.io/resources/ios-27-a-guide-for-publishers"},
+            {**base, "id": "800000000000002", "First_Name": "Test", "Last_Name": "Test", "Email": "qa@id5.io",
+             "Company": "id5", "Created_Time": "2099-01-01T11:00:00-05:00"},
+            {**base, "id": "800000000000003", "Lead_Source": "Web Form - Contact Us", "Email": "x@y.test",
+             "Created_Time": "2099-01-01T12:00:00-05:00"},
+        ]
+        self.zoho = os.path.join(self.dir, "zoho.json")
+        with open(self.zoho, "w") as fh:
+            json.dump({"data": {"data": leads}}, fh)
+        self.posted = os.path.join(self.dir, "webform.txt")
+        with open(self.posted, "w") as fh:
+            fh.write("nothing yet")
+
+    def test_digest_lists_new_downloads_only(self):
+        now = datetime(2099, 1, 2, tzinfo=timezone.utc)
+        leads = lead_triage.pending_downloads_from_files(self.zoho, self.posted, now=now)
+        self.assertEqual([lead["id"] for lead in leads], ["800000000000001"])  # internal test + Contact Us left out
+        out = lead_triage.render_downloads(leads)
+        self.assertTrue(out["main"].startswith("📥 *Content downloads · Marketing leads · no action needed* — 1 new"))
+        self.assertIn("content: Ios 27 a guide for publishers", out["main"])
+        self.assertEqual(lead_triage.posted_lead_ids_in_text(out["main"]), {"800000000000001"})
+        with open(self.posted, "w") as fh:
+            fh.write(out["main"])
+        self.assertEqual(lead_triage.pending_downloads_from_files(self.zoho, self.posted, now=now), [])
+        self.assertIsNone(lead_triage.render_downloads([]))
